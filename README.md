@@ -9,7 +9,12 @@ Custom [Morphe](https://morphe.software) patches for **YouTube Music** (Pixel No
 3. Enable **Settings → Patching → Expert mode** to combine these patches with official Morphe / Piko patches when patching an app.
 
 <!-- PATCHES_START -->
-Patches list will be generated automatically on release.
+> **[v1.0.0-dev.1](https://github.com/zax4r0/zax-morphe-patches/releases/tag/v1.0.0-dev.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`dev`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**3 patches** across **2 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+
+| # | App | Patches | Version | Package |
+|---|---|---|---|---|
+| 1 | [**Instagram**](PATCHES.md#instagram-cominstagramandroid) | 1 | `447.0.0.55.81` | [`com.instagram.android`](https://play.google.com/store/apps/details?id=com.instagram.android) |
+| 2 | [**YouTube Music**](PATCHES.md#youtube-music-comgoogleandroidappsyoutubemusic) | 2 | `9.35.54` | [`com.google.android.apps.youtube.music`](https://play.google.com/store/apps/details?id=com.google.android.apps.youtube.music) |
 <!-- PATCHES_END -->
 
 ### Building locally
