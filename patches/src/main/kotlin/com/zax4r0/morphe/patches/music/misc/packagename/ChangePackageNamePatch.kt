@@ -1,5 +1,7 @@
 package com.zax4r0.morphe.patches.music.misc.packagename
 
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceXml
@@ -15,6 +17,23 @@ private val VALID_PACKAGE_NAME_REGEX =
 private const val ORIGINAL_YTM_PACKAGE = "com.google.android.apps.youtube.music"
 private const val MORPHE_YTM_PACKAGE = "app.morphe.android.apps.youtube.music"
 private const val GOOGLE_API_ACTIVITY = "com.google.android.gms.common.api.GoogleApiActivity"
+
+/**
+ * Matches `SettingsCompatActivity.startActivity(Intent)`.
+ *
+ * When Morphe's `settingsPatch` runs its finalize block after `Change package name`
+ * (for example when `Android Auto` or `Change miniplayer color` is enabled, since both
+ * sort before `Change package name`), `res/xml/settings_headers.xml` can end up with
+ * `android:targetPackage="app.morphe.android.apps.youtube.music"`. Rewriting the target
+ * package to `Context.getPackageName()` at launch guarantees the Morphe settings activity
+ * always resolves inside the renamed app regardless of patch finalize order.
+ */
+private object SettingsCompatStartActivityFingerprint : Fingerprint(
+    definingClass = "Lcom/google/android/apps/youtube/music/settings/SettingsCompatActivity;",
+    name = "startActivity",
+    returnType = "V",
+    parameters = listOf("Landroid/content/Intent;"),
+)
 
 /**
  * Named "Change package name" intentionally so it sorts alphabetically BEFORE official
@@ -52,6 +71,29 @@ val changePackageNamePatch = patch(
         if (!targetPackageName.matches(VALID_PACKAGE_NAME_REGEX)) {
             throw PatchException("Invalid Android package name: '$targetPackageName'")
         }
+
+        // Runtime safety net so clicking "Morphe" in Settings always targets the current
+        // package name even if Morphe's settingsPatch finalize runs after ours.
+        SettingsCompatStartActivityFingerprint.methodOrNull?.addInstructions(
+            0,
+            """
+                if-eqz p1, :morphe_skip
+                invoke-virtual { p1 }, Landroid/content/Intent;->getComponent()Landroid/content/ComponentName;
+                move-result-object t0
+                if-eqz t0, :morphe_skip
+                invoke-virtual { t0 }, Landroid/content/ComponentName;->getClassName()Ljava/lang/String;
+                move-result-object t0
+                const-string t1, "$GOOGLE_API_ACTIVITY"
+                invoke-virtual { t1, t0 }, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+                move-result t0
+                if-eqz t0, :morphe_skip
+                invoke-virtual { p0 }, Landroid/content/Context;->getPackageName()Ljava/lang/String;
+                move-result-object t0
+                invoke-virtual { p1, t0, t1 }, Landroid/content/Intent;->setClassName(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;
+                :morphe_skip
+                nop
+            """,
+        )
     }
 
     finalize {
